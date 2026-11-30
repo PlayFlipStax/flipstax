@@ -17514,6 +17514,9 @@ const SHARE_URL = 'https://playflipstax.com';
     { const fb = document.getElementById('outroFeedback'); if (fb){ fb.hidden = !FEEDBACK_URL; if (FEEDBACK_URL) fb.href = FEEDBACK_URL; } }
     document.documentElement.classList.add('outro-up');
     document.getElementById('outroScore').textContent = shownScore(r.score).toLocaleString();
+    // job2 Nov 30 2026: the headline matches the ending - CONGRATULATIONS! only on a win (the Word Warp solved, as for the dance), NICE TRY! on a loss
+    { const head = r && r.solved ? 'CONGRATULATIONS!' : 'NICE TRY!', h = document.getElementById('outroHead'), rb = document.querySelector('#epResults .epr-ribbon b');
+      if (h) h.textContent = head; if (rb) rb.textContent = head; }
     outroState = 'playing';
     outroLater(OUTRO_WATCHDOG_MS, ()=> outroEnd(true));   // (the watchdog: whatever happens, the buttons are there within 12 s)
     // polish2 item 4: the dance belongs to a WIN only. When the Word Warp was not won there is no video: after 'See you tomorrow' the score card comes in
