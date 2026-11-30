@@ -13646,7 +13646,7 @@ const SHARE_URL = 'https://playflipstax.com';
     }
   }
 
-  // The 10s answer bar, started (or, after a refresh, picked up) with
+  // The answer bar (15 s for a Brain Beam, 35 s for a Riddle Round), started (or, after a refresh, picked up) with
   // `remainMs` of `totalMs` left.
   // The last three seconds of a countdown tick (a Brain Beam, a Brain Break, a VS card with a timer).
   let countTicks = [];
@@ -13691,6 +13691,8 @@ const SHARE_URL = 'https://playflipstax.com';
   }
   // The answer bars flip open one by one, a clack each; done() starts the clock.
   // (A+ item 3: the question card slides in first, then the four answers come in 60 ms apart.)
+  // The answer clocks (job2, Nov 30 2026: +5 s each, was 10 s and 30 s). The Super Secret Hidden Riddle keeps RIDDLE_MS (30 s, its music track).
+  const BEAM_QUESTION_MS = 15000, RIDDLE_ROUND_MS = 35000;
   const BEAM_FLIP_START = 380, BEAM_FLIP_GAP = 60, BEAM_FLIP_MS = BEAM_FLIP_START + 3 * BEAM_FLIP_GAP + 280;
   function beamFlipIn(done){
     const tiles = els.eventTiles;
@@ -13766,7 +13768,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (!resumeQ || !second){ runQuizBeam = !!(step ? step.beam : (resumeQ && resumeQ.beam)); runQuizMystery = !!(step ? step.mystery : (resumeQ && resumeQ.mystery)); }
     runPendingQ = { question: q.question, opts: q.opts, correctIdx: q.correctIdx, riddle: !!q.riddle, beam: runQuizBeam, mystery: runQuizMystery };
     const beamLook = true, flipIn = !resumeEndsAt && !FX.reduced();   // (D2: riddles get their own look and flip in too)
-    const qMs = q.riddle ? RIDDLE_MS : dt(10000);   // (Run 4A: the Riddle Round gets its 30 s; a Brain Beam 10 s)
+    const qMs = q.riddle ? dt(RIDDLE_ROUND_MS) : dt(BEAM_QUESTION_MS);   // (job2 Nov 30 2026: a Brain Beam 15 s, a Riddle Round 35 s - each 5 s more than before)
     runPendingQEndsAt = resumeEndsAt || (Date.now() + (flipIn ? dt(BEAM_FLIP_MS) : 0) + qMs);
     if (DEBUG_FAST || REPLAY) window.__debugLastTriviaQ = q;   // (tests and the TEST menu's screenshot runs)
     if (window.Juice) Juice.electricOff();
