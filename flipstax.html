@@ -18463,9 +18463,9 @@ const SHARE_URL = 'https://playflipstax.com';
   // card images have decoded and two frames have painted (at most 0.35 s), the copy fades out - opacity only, 0.26 s -
   // and is removed. It used to swap the text in place and restart both cards at 20% opacity: a dark sunburst with pale
   // empty cards every 2-3 s, longer on a busy phone. The new card is live at once, as before (taps pass through the copy).
-  const VS_XFADE_MS = 260, VS_XFADE_WAIT_MS = 350;
+  const VS_XFADE_MS = 320, VS_XFADE_WAIT_MS = 350;
   let vsGhost = null, vsGhostT = 0, vsGhostKill = 0;
-  function vsGhostClear(){ clearTimeout(vsGhostT); clearTimeout(vsGhostKill); if (vsGhost){ vsGhost.remove(); vsGhost = null; } }
+  function vsGhostClear(){ clearTimeout(vsGhostT); clearTimeout(vsGhostKill); els.board.classList.remove('vs-xhold', 'vs-xin'); if (vsGhost){ vsGhost.remove(); vsGhost = null; } }
   function vsGhostSnapshot(){
     vsGhostClear();
     const b = els.board;
@@ -18492,6 +18492,7 @@ const SHARE_URL = 'https://playflipstax.com';
         });
       }
       g.querySelectorAll('[id]').forEach(e=> e.removeAttribute('id'));
+      b.classList.add('vs-xhold');   // (the new cards wait at opacity 0 under the copy: a dimmed old card is see-through)
       vsGhost = g;
       vsGhostKill = setTimeout(()=>{ if (vsGhost === g) vsGhostClear(); }, dt(VS_XFADE_WAIT_MS + VS_XFADE_MS + 1000));   // (a safety net: it can never stay)
       return g;
@@ -18505,8 +18506,12 @@ const SHARE_URL = 'https://playflipstax.com';
       requestAnimationFrame(()=> requestAnimationFrame(()=>{
         if (g !== vsGhost) return;
         if (!g.animate){ vsGhostClear(); return; }
+        // the cross-fade: the new cards come up under the still-solid copy (first 35%), then the copy fades off them - never a dark dip
+        els.board.classList.add('vs-xin'); els.board.classList.remove('vs-xhold');
+        const o = { duration:dt(VS_XFADE_MS), easing:'linear' };
+        [els.halfA, els.halfB].forEach(h=> h.animate([{ opacity:0 }, { opacity:1, offset:0.35, easing:'ease-out' }, { opacity:1 }], o));
         g.style.willChange = 'opacity';
-        g.animate([{ opacity:1 }, { opacity:0 }], { duration:dt(VS_XFADE_MS), easing:'ease-in-out', fill:'forwards' }).onfinish = ()=>{ if (g === vsGhost) vsGhostClear(); };
+        g.animate([{ opacity:1 }, { opacity:1, offset:0.35, easing:'ease-in-out' }, { opacity:0 }], Object.assign({ fill:'forwards' }, o)).onfinish = ()=>{ if (g === vsGhost) vsGhostClear(); };
       }));
     };
     const imgs = [...els.halfA.querySelectorAll('img'), ...els.halfB.querySelectorAll('img')];
