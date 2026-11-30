@@ -11509,6 +11509,7 @@ const SHARE_URL = 'https://playflipstax.com';
   function showEnter(scene, info){
     if (runActive && (scene === 'mystery' || scene === 'lucky' || scene === 'cosmic' || scene === 'game')) trackEvent('game_started:' + (scene === 'mystery' ? info : scene === 'game' ? (EV_GAME[info] || info) : EV_GAME[scene]));
     showCancelPending();
+    if (scene !== 'vs'){ try{ vsGhostClear(); }catch(e){} }   // (polish3: the VS cross-fade's copy never outlives the VS cards)
     if (gsView){ try{ gsView.close(); }catch(e){} gsView = null; }   // (the Game Select screen never outlives its scene)
     Show.gen++; Show.scene = scene; Show.state = scene === 'vs' ? 'live' : 'playing'; Show.info = info || ''; Show.since = performance.now();
     Show.stats.scenes.push(scene + (info && scene !== 'vs' ? ':' + info : ''));
@@ -18438,6 +18439,62 @@ const SHARE_URL = 'https://playflipstax.com';
     renderStatusBanner();
   }
 
+  // ---- polish3: the VS pair change (Daily) never shows empty cards or a bare backdrop. A frozen copy of the board
+  // (every animation held where it was) is laid over it before the next pair is written underneath; once fonts and any
+  // card images have decoded and two frames have painted (at most 0.35 s), the copy fades out - opacity only, 0.26 s -
+  // and is removed. It used to swap the text in place and restart both cards at 20% opacity: a dark sunburst with pale
+  // empty cards every 2-3 s, longer on a busy phone. The new card is live at once, as before (taps pass through the copy).
+  const VS_XFADE_MS = 260, VS_XFADE_WAIT_MS = 350;
+  let vsGhost = null, vsGhostT = 0, vsGhostKill = 0;
+  function vsGhostClear(){ clearTimeout(vsGhostT); clearTimeout(vsGhostKill); if (vsGhost){ vsGhost.remove(); vsGhost = null; } }
+  function vsGhostSnapshot(){
+    vsGhostClear();
+    const b = els.board;
+    if (!document.documentElement.classList.contains('mode-daily') || !b.parentNode || !b.offsetWidth || !b.offsetHeight || document.hidden) return null;
+    try{
+      const br = b.getBoundingClientRect(), g = b.cloneNode(true);
+      g.classList.remove('flash', 'deal-first', 'deal-slide', 'deal-xfade'); g.classList.add('vs-ghost');
+      g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
+      Object.assign(g.style, { position:'absolute', left:'0px', top:'0px', width:br.width + 'px', height:br.height + 'px', margin:'0', boxSizing:'border-box', zIndex:'9', pointerEvents:'none' });
+      b.parentNode.appendChild(g);   // (after the real board, so #board / getElementById still find the real one first)
+      const gr = g.getBoundingClientRect();
+      g.style.left = (br.left - gr.left) + 'px'; g.style.top = (br.top - gr.top) + 'px';
+      // A fresh copy restarts its CSS animations (the TRON light would light again, bulbs and doodles would jump):
+      // each one is set to the original's moment and held there.
+      if (b.getAnimations){
+        const oe = [b, ...b.querySelectorAll('*')], ge = [g, ...g.querySelectorAll('*')], oi = new Map(), gi = new Map(), at = new Map();
+        oe.forEach((e, i)=> oi.set(e, i)); ge.forEach((e, i)=> gi.set(e, i));
+        const key = (a, m)=> m.get(a.effect && a.effect.target) + '|' + ((a.effect && a.effect.pseudoElement) || '') + '|' + a.animationName;
+        b.getAnimations({ subtree:true }).forEach(a=>{ if (a.animationName) at.set(key(a, oi), a.currentTime); });
+        g.getAnimations({ subtree:true }).forEach(a=>{
+          const k = key(a, gi), t = at.get(k);
+          try{ if (at.has(k) && t != null){ a.currentTime = t; a.pause(); } else a.finish(); }   // (one the original had already finished - a name plate's pop-in, a flap - ends at once)
+          catch(e){ try{ a.pause(); }catch(e2){} }
+        });
+      }
+      g.querySelectorAll('[id]').forEach(e=> e.removeAttribute('id'));
+      vsGhost = g;
+      vsGhostKill = setTimeout(()=>{ if (vsGhost === g) vsGhostClear(); }, dt(VS_XFADE_WAIT_MS + VS_XFADE_MS + 1000));   // (a safety net: it can never stay)
+      return g;
+    }catch(e){ vsGhostClear(); return null; }
+  }
+  function vsGhostFade(g){
+    if (!g || g !== vsGhost) return;
+    let go = false;
+    const start = ()=>{
+      if (go || g !== vsGhost) return; go = true; clearTimeout(vsGhostT);
+      requestAnimationFrame(()=> requestAnimationFrame(()=>{
+        if (g !== vsGhost) return;
+        if (!g.animate){ vsGhostClear(); return; }
+        g.style.willChange = 'opacity';
+        g.animate([{ opacity:1 }, { opacity:0 }], { duration:dt(VS_XFADE_MS), easing:'ease-in-out', fill:'forwards' }).onfinish = ()=>{ if (g === vsGhost) vsGhostClear(); };
+      }));
+    };
+    const imgs = [...els.halfA.querySelectorAll('img'), ...els.halfB.querySelectorAll('img')];
+    Promise.all([document.fonts && document.fonts.ready].concat(imgs.map(i=> i.decode ? i.decode().catch(()=>{}) : null))).then(start, start);
+    vsGhostT = setTimeout(start, dt(VS_XFADE_WAIT_MS));   // (never waits longer than this)
+  }
+
   // loadNext is the public entry point every round-advance path calls. The
   // real work is in loadNextImpl; loadNext wraps it so that if anything
   // unexpected throws partway through (a null reference, anything), the game
@@ -18499,6 +18556,8 @@ const SHARE_URL = 'https://playflipstax.com';
       lastWasEvent = false;
     }
 
+    // polish3: a pair following a pair cross-fades from a frozen copy of the old one (a round's first card still drops in)
+    const vsGhostNow = runActive && !vsRoundFirst && Show.scene === 'vs' && current ? vsGhostSnapshot() : (vsGhostClear(), null);
     const deckNow = decks[contentPoolKey()];
     if (deckNow.next >= deckNow.cards.length) resetDeck();
     current = deckNow.cards[deckNow.next++];
@@ -18545,11 +18604,13 @@ const SHARE_URL = 'https://playflipstax.com';
     { const first = runActive && vsRoundFirst; vsRoundFirst = false;
       els.board.classList.remove('deal-first', 'deal-slide', 'vs-picked', 'pick-top', 'pick-bottom'); void els.board.offsetWidth;
       els.board.dataset.vsg = vsPaletteGroup(current.category);   // (A+: each topic its own bright colour pair)
-      els.board.classList.add(first ? 'deal-first' : 'deal-slide', 'vs-live');
-      clearTimeout(loadNextImpl._dealT); loadNextImpl._dealT = setTimeout(()=> els.board.classList.remove('deal-first', 'deal-slide'), first ? 1300 : 460); }
+      els.board.classList.remove('deal-xfade');
+      els.board.classList.add(first ? 'deal-first' : vsGhostNow ? 'deal-xfade' : 'deal-slide', 'vs-live');
+      clearTimeout(loadNextImpl._dealT); loadNextImpl._dealT = setTimeout(()=> els.board.classList.remove('deal-first', 'deal-slide', 'deal-xfade'), first ? 1300 : vsGhostNow ? dt(VS_XFADE_WAIT_MS + VS_XFADE_MS + 100) : 460); }
     [els.contentA, els.contentB].forEach(c=>{
       if (!c) return;
       c.classList.remove('pop-in');
+      if (vsGhostNow) return;   // (polish3: under the cross-fade the name plates are simply there - no pop from nothing)
       void c.offsetWidth; // force reflow so the animation restarts every round
       c.classList.add('pop-in');
     });
@@ -18561,6 +18622,7 @@ const SHARE_URL = 'https://playflipstax.com';
     startRoundTimer(roundMs / DEBUG_TIME_SCALE);
     maybeRequestMoreWild();
     queueLayoutBoard();
+    vsGhostFade(vsGhostNow);
   }
 
   // Stable per-item key for the shared vote counters - e.g. "Kendrick Lamar"
@@ -18716,7 +18778,7 @@ const SHARE_URL = 'https://playflipstax.com';
     crowdBoard.querySelector('.cb-note').textContent = 'Be one of the first to vote!';
     crowdBoard.classList.add('on', 'note'); els.board.classList.add('cb-on'); cbSettled = Promise.resolve();
   }
-  function crowdBoardHide(){ crowdBoard.classList.remove('note'); clearInterval(cbFlapT); document.querySelectorAll('.vs-stamp, .pts-pop, .vs-tag').forEach(e=> e.remove()); crowdBoard.classList.remove('on'); els.board.classList.remove('cb-on'); cbNums.forEach(n=> n.classList.remove('win')); }
+  function crowdBoardHide(){ crowdBoard.classList.remove('note'); clearInterval(cbFlapT); document.querySelectorAll('.vs-stamp, .pts-pop, .vs-tag').forEach(e=>{ if (!e.closest('.vs-ghost')) e.remove(); }); crowdBoard.classList.remove('on'); els.board.classList.remove('cb-on'); cbNums.forEach(n=> n.classList.remove('win')); }
   // Shows pctA / pctB; `animate` runs the flaps through random digits, left to right, a clack a tick.
   function crowdBoardShow(pctA, pctB, animate){
     clearInterval(cbFlapT);
