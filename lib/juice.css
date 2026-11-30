@@ -4602,3 +4602,19 @@ body:has(.test-tag) .help-btn{ bottom:calc(34px + env(safe-area-inset-bottom)); 
 @media (prefers-reduced-motion: reduce){ .cin-disco .cin-spots{ display:none; } .cin-disco .dc-facets{ animation:none; } }
 /* (the cinematic's backdrop is the stage alone: the game board and the Word Warp screen are hidden from the big bang until the goodbye) */
 :root.cin-stage .app, :root.cin-stage #solveOverlay{ visibility:hidden !important; opacity:0 !important; }
+
+/* ---- polish3: calm VS mode (:root.vs-calm - see updateVsCalm in flipstax.html: ?calm=1, lite mode, reduced motion, or an Android
+   phone reporting 4 GB of memory or less or 4 cores or fewer; ?calm=0 turns it off). While the VS cards are up (:root.sb-vs): the plain
+   dark backdrop (no turning rays, no spotlight cones), the stage hidden behind it let go (after the backdrop has faded in), the bulbs,
+   doodles and the saucer's beam standing still, a round's first card fading in. Fewer and smaller GPU layers; nothing flashes. ---- */
+:root.vs-calm .sunburst[data-sb="vs"] :is(.sb-rays, .sb-cone){ display:none; }
+:root.vs-calm.sb-vs .stage{ visibility:hidden; transition:visibility 0s linear 0.4s; }
+:root.vs-calm.sb-vs .show-marquee .mq-g{ animation:none; }
+:root.vs-calm.mode-daily #board .mq{ animation:none; opacity:0.9; will-change:auto; }
+:root.vs-calm.mode-daily #board .mq.mq-b{ opacity:0.45; }
+:root.vs-calm.mode-daily #board .half > .dd{ animation:none; will-change:auto; }
+:root.vs-calm.mode-daily #board .divider::after{ animation:none; opacity:0.8; }
+:root.vs-calm.mode-daily #board .mq-ring .cable{ display:none; }
+:root.vs-calm.mode-daily #board.deal-first{ clip-path:none; }
+:root.vs-calm.mode-daily #board.deal-first :is(.half, .mq-ring).top, :root.vs-calm.mode-daily #board.deal-first :is(.half, .mq-ring).bottom{ animation:vsFade 0.2s ease-out both; }
+:root.vs-calm.mode-daily #board.deal-first .divider{ animation:none; }

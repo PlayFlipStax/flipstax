@@ -11548,7 +11548,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (!SHOW_DEBUG) return;
     if (!showDebugEl){ showDebugEl = document.createElement('pre'); showDebugEl.className = 'show-debug'; showDebugEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(showDebugEl); }
     const st = runPlan && runShow ? runPlan[runShow.step] : null;
-    const head = 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
+    const head = 'VS calm: ' + (vsCalmWhy || 'off') + '\n' + 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
       '\ncard ' + (current && Show.scene === 'vs' ? current.id : '-') + '\nscene ' + Show.scene + ' / ' + Show.state + ' / gen ' + Show.gen + ' / drops ' + Show.stats.drops;
     showDebugEl.textContent = head + '\n' + Show.log.slice(-20).map(e=> (e.t / 1000).toFixed(2) + 's ' + e.kind + ' ' + e.scene + (e.state ? ':' + e.state : '') + (e.detail ? ' ' + e.detail : '')).join('\n');
   }
@@ -13212,6 +13212,7 @@ const SHARE_URL = 'https://playflipstax.com';
     Sunburst.set(sb && sb !== 'warp' ? sb : null);
     Sunburst.set(sb === 'warp' ? 'warp' : null, els.solveOverlay);
     document.documentElement.classList.toggle('sb-on', !!sb);
+    document.documentElement.classList.toggle('sb-vs', sb === 'vs');   // (polish3: calm VS mode's styles apply only while the VS cards are up)
   }
   onSceneChange = ()=>{ updateHelpBtn(); updateSunburst(); if (Show.scene === 'idle'){ zoomSeq++; zoomFx.classList.add('hidden'); closeHelpPeek(); } };   // (leaving the show: no zoom or ? card left up)
   // The commercial break: a 3 s fake 70s ad, skippable. Built as one component (an ad in,
@@ -18189,14 +18190,32 @@ const SHARE_URL = 'https://playflipstax.com';
   // session). It drops the heaviest effects: the turning ray backgrounds, the bulb chases, the flying
   // question marks and floaters, backdrop blurs, the 2600px star wipe (a fade instead), and most of the
   // particles and confetti.
+  // ---- polish3: calm VS mode (:root.vs-calm, styled in lib/juice.css). The rule, in this order:
+  //   ?calm=1 -> on; ?calm=0 -> off; otherwise on with lite mode, with reduced motion, or on an Android phone that reports
+  //   4 GB of memory or less (navigator.deviceMemory <= 4) or 4 CPU cores or fewer (navigator.hardwareConcurrency <= 4).
+  // While a VS card is up it keeps the plain dark backdrop (no turning rays or spotlight cones, the stage behind let go),
+  // the bulbs and doodles still, no frame-wide flash, sweep or bursts at the verdict, and the round's first card fades in.
+  // Strong devices keep the full show. Votes, the TRON light, the crowd's numbers and 'Too slow' are the same either way.
+  const VS_CALM_Q = new URLSearchParams(location.search).get('calm');
+  const VS_CALM_DEVICE = (()=>{ try{ const n = navigator, mem = +n.deviceMemory || 0, cores = +n.hardwareConcurrency || 0;
+    return /Android/i.test(n.userAgent || '') && ((mem > 0 && mem <= 4) || (cores > 0 && cores <= 4)) ? 'Android ' + (mem || '?') + ' GB, ' + (cores || '?') + ' cores' : ''; }catch(e){ return ''; } })();
+  let vsCalmWhy = '';
+  function updateVsCalm(){
+    const R = document.documentElement.classList;
+    vsCalmWhy = VS_CALM_Q === '1' ? '?calm=1' : VS_CALM_Q === '0' ? '' : R.contains('lite') ? 'lite' : prefersReducedMotion() ? 'reduced motion' : VS_CALM_DEVICE;
+    R.toggle('vs-calm', !!vsCalmWhy);
+  }
+  function vsCalm(){ return document.documentElement.classList.contains('vs-calm'); }
+  try{ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', updateVsCalm); }catch(e){}
   function setLite(on, why){
-    document.documentElement.classList.toggle('lite', on); FX.MAX_PARTICLES = on ? 30 : 90;
+    document.documentElement.classList.toggle('lite', on); FX.MAX_PARTICLES = on ? 30 : 90; updateVsCalm();
     if (on && why === 'param'){ try{ sessionStorage.setItem('flipstax_lite', 'p'); }catch(e){} }   // (run 1 job 1: only ?lite=1 is remembered for the session - the automatic switch is not saved)
     if (DEBUG_FAST) window.__liteWhy = on ? why : null;
     liteWhy = on ? (why || 'on') : null; if (typeof frLog === 'function') frLog('lite', on ? 'ON (' + liteWhy + ')' : 'off');
   }
   let liteWhy = null;
   const isLite = ()=> document.documentElement.classList.contains('lite');
+  updateVsCalm();   // (polish3: the device rule and ?calm= at load; lite turning on later calls it again)
   (function(){
     // ?lite=0 forces lite off for testing (the automatic switch never runs, and a saved lite flag is ignored)
     if (/[?&]lite=0(&|$)/.test(location.search)){ try{ sessionStorage.removeItem('flipstax_lite'); }catch(e){} return; }
@@ -18813,7 +18832,7 @@ const SHARE_URL = 'https://playflipstax.com';
   // white-gold in unison and pops the points; a miss stamps a red X, shakes the card, buzzes and the crowd goes "aww".
   function vsVerdictFx(side, matched, pts, pct){
     const ph = side === 'A' ? els.halfA : els.halfB;
-    marquee.classList.remove('unison', 'miss', 'blink'); void marquee.offsetWidth; if (matched) marquee.classList.add('unison');
+    marquee.classList.remove('unison', 'miss', 'blink'); void marquee.offsetWidth; if (matched && !vsCalm()) marquee.classList.add('unison');   // (polish3: calm VS mode - no frame-wide flash)
     clearTimeout(vsVerdictFx._t); vsVerdictFx._t = setTimeout(()=> marquee.classList.remove('unison', 'miss'), 900);
     const l = showFx.getBoundingClientRect(), r = ph.getBoundingClientRect(), x = r.left + r.width / 2 - l.left, y = r.top + r.height * 0.36 - l.top;
     const put = (el)=>{ el.style.left = x + 'px'; el.style.top = y + 'px'; showFx.appendChild(el); return el; };
@@ -18857,7 +18876,7 @@ const SHARE_URL = 'https://playflipstax.com';
         if (!isLiveUpdate && pctA !== pctB && document.documentElement.classList.contains('mode-daily')){
           const win = pctA > pctB ? els.halfA : els.halfB, lose = win === els.halfA ? els.halfB : els.halfA;
           win.classList.add('win-side'); lose.classList.add('lose-side');
-          if (window.Juice && Juice.burst) setTimeout(()=> Juice.burst(win, { count:16 }), 140);
+          if (window.Juice && Juice.burst && !vsCalm()) setTimeout(()=> Juice.burst(win, { count:16 }), 140);   // (polish3: calm VS mode - no burst)
         }
       }
       else { crowdBoardNote(n); }
@@ -19036,7 +19055,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (runActive) runVsMarks[runActIdx] = (runVsMarks[runActIdx] || '') + (cv.withCrowd ? 'g' : 'r');   // (the share text's squares)
     if (runActive && cv.counted){
       runVotesDecided++;
-      if (cv.withCrowd){ runVotesAgreed++; const ph = side === 'A' ? els.halfA : els.halfB; FX.glowSweep(showFx, ph); FX.burstAt(showFx, ph, { count:8, spread:70, shapes:['star'], colors:['#ffd23f', '#fff3c4', '#ffb21f'] }); }
+      if (cv.withCrowd){ runVotesAgreed++; const ph = side === 'A' ? els.halfA : els.halfB; if (!vsCalm()){ FX.glowSweep(showFx, ph); FX.burstAt(showFx, ph, { count:8, spread:70, shapes:['star'], colors:['#ffd23f', '#fff3c4', '#ffb21f'] }); } }   // (polish3: calm VS mode - no sweep or stars)
       comboOnVerdict(cv.withCrowd, points);
       if (underdog) runLowestPctPicks++;
       trackCrowdShape(runCrowd, cv.withCrowd);
