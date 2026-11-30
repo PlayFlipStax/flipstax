@@ -11548,7 +11548,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (!SHOW_DEBUG) return;
     if (!showDebugEl){ showDebugEl = document.createElement('pre'); showDebugEl.className = 'show-debug'; showDebugEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(showDebugEl); }
     const st = runPlan && runShow ? runPlan[runShow.step] : null;
-    const head = 'VS calm: ' + (vsCalmWhy || 'off') + '\n' + 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
+    const head = 'VS calm: ' + (vsCalmWhy ? 'on (' + vsCalmWhy + ')' : 'off (' + vsCalmOffWhy + ')') + '\n' + 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
       '\ncard ' + (current && Show.scene === 'vs' ? current.id : '-') + '\nscene ' + Show.scene + ' / ' + Show.state + ' / gen ' + Show.gen + ' / drops ' + Show.stats.drops;
     showDebugEl.textContent = head + '\n' + Show.log.slice(-20).map(e=> (e.t / 1000).toFixed(2) + 's ' + e.kind + ' ' + e.scene + (e.state ? ':' + e.state : '') + (e.detail ? ' ' + e.detail : '')).join('\n');
   }
@@ -18191,18 +18191,18 @@ const SHARE_URL = 'https://playflipstax.com';
   // question marks and floaters, backdrop blurs, the 2600px star wipe (a fade instead), and most of the
   // particles and confetti.
   // ---- polish3: calm VS mode (:root.vs-calm, styled in lib/juice.css). The rule, in this order:
-  //   ?calm=1 -> on; ?calm=0 -> off; otherwise on with lite mode, with reduced motion, or on an Android phone that reports
-  //   4 GB of memory or less (navigator.deviceMemory <= 4) or 4 CPU cores or fewer (navigator.hardwareConcurrency <= 4).
+  //   ?calm=1 -> on; ?calm=0 -> off; otherwise on with lite mode, with reduced motion, or on any Android device (a user agent
+  //   containing 'Android'). iPhone, iPad and desktop keep the full show.
   // While a VS card is up it keeps the plain dark backdrop (no turning rays or spotlight cones, the stage behind let go),
   // the bulbs and doodles still, no frame-wide flash, sweep or bursts at the verdict, and the round's first card fades in.
   // Strong devices keep the full show. Votes, the TRON light, the crowd's numbers and 'Too slow' are the same either way.
   const VS_CALM_Q = new URLSearchParams(location.search).get('calm');
-  const VS_CALM_DEVICE = (()=>{ try{ const n = navigator, mem = +n.deviceMemory || 0, cores = +n.hardwareConcurrency || 0;
-    return /Android/i.test(n.userAgent || '') && ((mem > 0 && mem <= 4) || (cores > 0 && cores <= 4)) ? 'Android ' + (mem || '?') + ' GB, ' + (cores || '?') + ' cores' : ''; }catch(e){ return ''; } })();
-  let vsCalmWhy = '';
+  const VS_CALM_DEVICE = (()=>{ try{ return String(navigator.userAgent || '').indexOf('Android') >= 0 ? 'Android' : ''; }catch(e){ return ''; } })();
+  let vsCalmWhy = '', vsCalmOffWhy = '';
   function updateVsCalm(){
     const R = document.documentElement.classList;
     vsCalmWhy = VS_CALM_Q === '1' ? '?calm=1' : VS_CALM_Q === '0' ? '' : R.contains('lite') ? 'lite' : prefersReducedMotion() ? 'reduced motion' : VS_CALM_DEVICE;
+    vsCalmOffWhy = VS_CALM_Q === '0' ? '?calm=0' : 'not Android, no lite, no reduced motion';
     R.toggle('vs-calm', !!vsCalmWhy);
   }
   function vsCalm(){ return document.documentElement.classList.contains('vs-calm'); }
