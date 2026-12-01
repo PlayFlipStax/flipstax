@@ -90,7 +90,14 @@ header .logo.jc-wordmark .stax{ background-size:200% 100%; background-position:1
 :root:root.mode-daily #board .half:not(.picked){ border:3px solid rgba(255,255,255,0.7); border-radius:22px;
   box-shadow:inset 0 3px 0 rgba(255,255,255,0.55), inset 0 -7px 0 rgba(0,0,0,0.2), inset 0 0 0 2px rgba(255,255,255,0.18), 0 7px 0 rgba(40,0,60,0.5), 0 14px 26px rgba(20,0,40,0.45), 0 0 22px var(--jc-glow); }
 :root:root.mode-daily #board .half > .gloss{ opacity:1; background:linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0) 38%); }
-:root:root.mode-daily #board .half .scene .glyph{ filter:drop-shadow(0 8px 8px rgba(40,0,30,0.38)); }
+:root:root.mode-daily #board .half .scene .glyph{ filter:none; text-shadow:0 8px 8px rgba(40,0,30,0.38); }   /* (polish3: the same soft shadow as a text-shadow - a CSS filter here cost a filter pass on every new pair) */
+/* polish3: no whole-board brightness flash at the reveal in Daily (an animated filter on a near full-screen layer - it flickered on
+   mid-range Android GPUs); the CROWD SAYS flaps, the TRON light and the winner's grow carry the reveal. The VS cross-fade's frozen copy
+   of the old pair (see vsGhostSnapshot) adds no layers of its own beyond its fade. */
+:root.mode-daily #board.flash{ animation:none; }
+#board.vs-ghost, #board.vs-ghost *{ will-change:auto !important; pointer-events:none !important; }
+#board.vs-xhold:not(.vs-ghost) > .half{ opacity:0 !important; transition-property:transform !important; }   /* (the new pair waits under the copy, then fades in - no opacity transition in the way) */
+#board.vs-xin:not(.vs-ghost) > .half{ transition-property:transform !important; }
 :root:root.mode-daily #board .divider{ width:60px; height:60px; border:3px solid #7a3d00; animation:none;
   background:radial-gradient(circle at 34% 28%, #fffbe0 0%, #ffe680 22%, var(--jc-gold) 50%, var(--jc-gold-lo) 85%);
   box-shadow:inset 0 2px 0 rgba(255,255,255,0.75), inset 0 -4px 0 rgba(122,61,0,0.35), 0 4px 0 #5a2a00, 0 0 18px rgba(255,210,63,0.65);
@@ -4597,3 +4604,19 @@ body:has(.test-tag) .help-btn{ bottom:calc(34px + env(safe-area-inset-bottom)); 
 @media (prefers-reduced-motion: reduce){ .cin-disco .cin-spots{ display:none; } .cin-disco .dc-facets{ animation:none; } }
 /* (the cinematic's backdrop is the stage alone: the game board and the Word Warp screen are hidden from the big bang until the goodbye) */
 :root.cin-stage .app, :root.cin-stage #solveOverlay{ visibility:hidden !important; opacity:0 !important; }
+
+/* ---- polish3: calm VS mode (:root.vs-calm - see updateVsCalm in flipstax.html: ?calm=1, lite mode, reduced motion, or any Android
+   device - a user agent containing 'Android'; ?calm=0 turns it off; iPhone, iPad and desktop keep the full show). While the VS cards are up (:root.sb-vs): the plain
+   dark backdrop (no turning rays, no spotlight cones), the stage hidden behind it let go (after the backdrop has faded in), the bulbs,
+   doodles and the saucer's beam standing still, a round's first card fading in. Fewer and smaller GPU layers; nothing flashes. ---- */
+:root.vs-calm .sunburst[data-sb="vs"] :is(.sb-rays, .sb-cone){ display:none; }
+:root.vs-calm.sb-vs .stage{ visibility:hidden; transition:visibility 0s linear 0.4s; }
+:root.vs-calm.sb-vs .show-marquee .mq-g{ animation:none; }
+:root.vs-calm.mode-daily #board .mq{ animation:none; opacity:0.9; will-change:auto; }
+:root.vs-calm.mode-daily #board .mq.mq-b{ opacity:0.45; }
+:root.vs-calm.mode-daily #board .half > .dd{ animation:none; will-change:auto; }
+:root.vs-calm.mode-daily #board .divider::after{ animation:none; opacity:0.8; }
+:root.vs-calm.mode-daily #board .mq-ring .cable{ display:none; }
+:root.vs-calm.mode-daily #board.deal-first{ clip-path:none; }
+:root.vs-calm.mode-daily #board.deal-first :is(.half, .mq-ring).top, :root.vs-calm.mode-daily #board.deal-first :is(.half, .mq-ring).bottom{ animation:vsFade 0.2s ease-out both; }
+:root.vs-calm.mode-daily #board.deal-first .divider{ animation:none; }

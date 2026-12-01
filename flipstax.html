@@ -11,8 +11,8 @@
   window.FLIPSTAX_TEST_HOST = window.FLIPSTAX_PRODUCTION_HOSTS.indexOf(location.hostname) === -1 &&
     (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.vercel\.app$/.test(location.hostname));
 </script>
-<title>FlipStax - Flip, Vote, Jumble & Solve</title>
-<meta name="description" content="FlipStax: Daily Stax: one run, once a day. Infinity Flips: race to the finish line - vote, scan the crowd, crack riddles, drop chips, open the vault.">
+<title>FlipStax: Galactic Game Night</title>
+<meta name="description" content="A new episode every day: Flip the alien hosts a quick galactic game show of votes, trivia and mini-games - can you win the grand prize?">
 
 <!-- Open Graph -->
 <meta property="og:type" content="website">
@@ -20,8 +20,8 @@
 <meta property="og:url" content="https://playflipstax.com/">
 <meta property="og:title" content="FlipStax: Galactic Game Night">
 <meta property="og:description" content="A new episode every day: Flip the alien hosts a quick galactic game show of votes, trivia and mini-games - can you win the grand prize?">
-<meta property="og:image" content="https://playflipstax.com/images/og-flipstax-hero.jpg">
-<meta property="og:image:alt" content="FlipStax: Galactic Game Night - the neon logo with Flip's saucer, VS cards and word cubes">
+<meta property="og:image" content="https://playflipstax.com/images/og-flipstax-galactic.jpg">
+<meta property="og:image:alt" content="FlipStax: Galactic Game Night - the neon logo and Flip Sterling, the alien host, waving in front of a galaxy">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 
@@ -29,7 +29,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="FlipStax: Galactic Game Night">
 <meta name="twitter:description" content="A new episode every day: Flip the alien hosts a quick galactic game show of votes, trivia and mini-games - can you win the grand prize?">
-<meta name="twitter:image" content="https://playflipstax.com/images/og-flipstax-hero.jpg">
+<meta name="twitter:image" content="https://playflipstax.com/images/og-flipstax-galactic.jpg">
 
 <!-- Favicon / home-screen icons -->
 <!-- Vercel Web Analytics (same-origin script; harmless if blocked: va() just queues) -->
@@ -11509,6 +11509,7 @@ const SHARE_URL = 'https://playflipstax.com';
   function showEnter(scene, info){
     if (runActive && (scene === 'mystery' || scene === 'lucky' || scene === 'cosmic' || scene === 'game')) trackEvent('game_started:' + (scene === 'mystery' ? info : scene === 'game' ? (EV_GAME[info] || info) : EV_GAME[scene]));
     showCancelPending();
+    if (scene !== 'vs'){ try{ vsGhostClear(); }catch(e){} }   // (polish3: the VS cross-fade's copy never outlives the VS cards)
     if (gsView){ try{ gsView.close(); }catch(e){} gsView = null; }   // (the Game Select screen never outlives its scene)
     Show.gen++; Show.scene = scene; Show.state = scene === 'vs' ? 'live' : 'playing'; Show.info = info || ''; Show.since = performance.now();
     Show.stats.scenes.push(scene + (info && scene !== 'vs' ? ':' + info : ''));
@@ -11547,7 +11548,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (!SHOW_DEBUG) return;
     if (!showDebugEl){ showDebugEl = document.createElement('pre'); showDebugEl.className = 'show-debug'; showDebugEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(showDebugEl); }
     const st = runPlan && runShow ? runPlan[runShow.step] : null;
-    const head = 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
+    const head = 'VS calm: ' + (vsCalmWhy ? 'on (' + vsCalmWhy + ')' : 'off (' + vsCalmOffWhy + ')') + '\n' + 'step ' + (runShow ? runShow.step : '-') + '/' + (runPlan ? runPlan.length : '-') + (st ? ' (' + st.t + (st.n ? ' x' + st.n : '') + ')' : '') + ' left ' + (runShow && runShow.left != null ? runShow.left : '-') +
       '\ncard ' + (current && Show.scene === 'vs' ? current.id : '-') + '\nscene ' + Show.scene + ' / ' + Show.state + ' / gen ' + Show.gen + ' / drops ' + Show.stats.drops;
     showDebugEl.textContent = head + '\n' + Show.log.slice(-20).map(e=> (e.t / 1000).toFixed(2) + 's ' + e.kind + ' ' + e.scene + (e.state ? ':' + e.state : '') + (e.detail ? ' ' + e.detail : '')).join('\n');
   }
@@ -13211,6 +13212,7 @@ const SHARE_URL = 'https://playflipstax.com';
     Sunburst.set(sb && sb !== 'warp' ? sb : null);
     Sunburst.set(sb === 'warp' ? 'warp' : null, els.solveOverlay);
     document.documentElement.classList.toggle('sb-on', !!sb);
+    document.documentElement.classList.toggle('sb-vs', sb === 'vs');   // (polish3: calm VS mode's styles apply only while the VS cards are up)
   }
   onSceneChange = ()=>{ updateHelpBtn(); updateSunburst(); if (Show.scene === 'idle'){ zoomSeq++; zoomFx.classList.add('hidden'); closeHelpPeek(); } };   // (leaving the show: no zoom or ? card left up)
   // The commercial break: a 3 s fake 70s ad, skippable. Built as one component (an ad in,
@@ -13644,7 +13646,7 @@ const SHARE_URL = 'https://playflipstax.com';
     }
   }
 
-  // The 10s answer bar, started (or, after a refresh, picked up) with
+  // The answer bar (15 s for a Brain Beam, 35 s for a Riddle Round), started (or, after a refresh, picked up) with
   // `remainMs` of `totalMs` left.
   // The last three seconds of a countdown tick (a Brain Beam, a Brain Break, a VS card with a timer).
   let countTicks = [];
@@ -13689,6 +13691,8 @@ const SHARE_URL = 'https://playflipstax.com';
   }
   // The answer bars flip open one by one, a clack each; done() starts the clock.
   // (A+ item 3: the question card slides in first, then the four answers come in 60 ms apart.)
+  // The answer clocks (job2, Nov 30 2026: +5 s each, was 10 s and 30 s). The Super Secret Hidden Riddle keeps RIDDLE_MS (30 s, its music track).
+  const BEAM_QUESTION_MS = 15000, RIDDLE_ROUND_MS = 35000;
   const BEAM_FLIP_START = 380, BEAM_FLIP_GAP = 60, BEAM_FLIP_MS = BEAM_FLIP_START + 3 * BEAM_FLIP_GAP + 280;
   function beamFlipIn(done){
     const tiles = els.eventTiles;
@@ -13764,7 +13768,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (!resumeQ || !second){ runQuizBeam = !!(step ? step.beam : (resumeQ && resumeQ.beam)); runQuizMystery = !!(step ? step.mystery : (resumeQ && resumeQ.mystery)); }
     runPendingQ = { question: q.question, opts: q.opts, correctIdx: q.correctIdx, riddle: !!q.riddle, beam: runQuizBeam, mystery: runQuizMystery };
     const beamLook = true, flipIn = !resumeEndsAt && !FX.reduced();   // (D2: riddles get their own look and flip in too)
-    const qMs = q.riddle ? RIDDLE_MS : dt(10000);   // (Run 4A: the Riddle Round gets its 30 s; a Brain Beam 10 s)
+    const qMs = q.riddle ? dt(RIDDLE_ROUND_MS) : dt(BEAM_QUESTION_MS);   // (job2 Nov 30 2026: a Brain Beam 15 s, a Riddle Round 35 s - each 5 s more than before)
     runPendingQEndsAt = resumeEndsAt || (Date.now() + (flipIn ? dt(BEAM_FLIP_MS) : 0) + qMs);
     if (DEBUG_FAST || REPLAY) window.__debugLastTriviaQ = q;   // (tests and the TEST menu's screenshot runs)
     if (window.Juice) Juice.electricOff();
@@ -17510,6 +17514,9 @@ const SHARE_URL = 'https://playflipstax.com';
     { const fb = document.getElementById('outroFeedback'); if (fb){ fb.hidden = !FEEDBACK_URL; if (FEEDBACK_URL) fb.href = FEEDBACK_URL; } }
     document.documentElement.classList.add('outro-up');
     document.getElementById('outroScore').textContent = shownScore(r.score).toLocaleString();
+    // job2 Nov 30 2026: the headline matches the ending - CONGRATULATIONS! only on a win (the Word Warp solved, as for the dance), NICE TRY! on a loss
+    { const head = r && r.solved ? 'CONGRATULATIONS!' : 'NICE TRY!', h = document.getElementById('outroHead'), rb = document.querySelector('#epResults .epr-ribbon b');
+      if (h) h.textContent = head; if (rb) rb.textContent = head; }
     outroState = 'playing';
     outroLater(OUTRO_WATCHDOG_MS, ()=> outroEnd(true));   // (the watchdog: whatever happens, the buttons are there within 12 s)
     // polish2 item 4: the dance belongs to a WIN only. When the Word Warp was not won there is no video: after 'See you tomorrow' the score card comes in
@@ -18188,14 +18195,32 @@ const SHARE_URL = 'https://playflipstax.com';
   // session). It drops the heaviest effects: the turning ray backgrounds, the bulb chases, the flying
   // question marks and floaters, backdrop blurs, the 2600px star wipe (a fade instead), and most of the
   // particles and confetti.
+  // ---- polish3: calm VS mode (:root.vs-calm, styled in lib/juice.css). The rule, in this order:
+  //   ?calm=1 -> on; ?calm=0 -> off; otherwise on with lite mode, with reduced motion, or on any Android device (a user agent
+  //   containing 'Android'). iPhone, iPad and desktop keep the full show.
+  // While a VS card is up it keeps the plain dark backdrop (no turning rays or spotlight cones, the stage behind let go),
+  // the bulbs and doodles still, no frame-wide flash, sweep or bursts at the verdict, and the round's first card fades in.
+  // Strong devices keep the full show. Votes, the TRON light, the crowd's numbers and 'Too slow' are the same either way.
+  const VS_CALM_Q = new URLSearchParams(location.search).get('calm');
+  const VS_CALM_DEVICE = (()=>{ try{ return String(navigator.userAgent || '').indexOf('Android') >= 0 ? 'Android' : ''; }catch(e){ return ''; } })();
+  let vsCalmWhy = '', vsCalmOffWhy = '';
+  function updateVsCalm(){
+    const R = document.documentElement.classList;
+    vsCalmWhy = VS_CALM_Q === '1' ? '?calm=1' : VS_CALM_Q === '0' ? '' : R.contains('lite') ? 'lite' : prefersReducedMotion() ? 'reduced motion' : VS_CALM_DEVICE;
+    vsCalmOffWhy = VS_CALM_Q === '0' ? '?calm=0' : 'not Android, no lite, no reduced motion';
+    R.toggle('vs-calm', !!vsCalmWhy);
+  }
+  function vsCalm(){ return document.documentElement.classList.contains('vs-calm'); }
+  try{ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', updateVsCalm); }catch(e){}
   function setLite(on, why){
-    document.documentElement.classList.toggle('lite', on); FX.MAX_PARTICLES = on ? 30 : 90;
+    document.documentElement.classList.toggle('lite', on); FX.MAX_PARTICLES = on ? 30 : 90; updateVsCalm();
     if (on && why === 'param'){ try{ sessionStorage.setItem('flipstax_lite', 'p'); }catch(e){} }   // (run 1 job 1: only ?lite=1 is remembered for the session - the automatic switch is not saved)
     if (DEBUG_FAST) window.__liteWhy = on ? why : null;
     liteWhy = on ? (why || 'on') : null; if (typeof frLog === 'function') frLog('lite', on ? 'ON (' + liteWhy + ')' : 'off');
   }
   let liteWhy = null;
   const isLite = ()=> document.documentElement.classList.contains('lite');
+  updateVsCalm();   // (polish3: the device rule and ?calm= at load; lite turning on later calls it again)
   (function(){
     // ?lite=0 forces lite off for testing (the automatic switch never runs, and a saved lite flag is ignored)
     if (/[?&]lite=0(&|$)/.test(location.search)){ try{ sessionStorage.removeItem('flipstax_lite'); }catch(e){} return; }
@@ -18438,6 +18463,67 @@ const SHARE_URL = 'https://playflipstax.com';
     renderStatusBanner();
   }
 
+  // ---- polish3: the VS pair change (Daily) never shows empty cards or a bare backdrop. A frozen copy of the board
+  // (every animation held where it was) is laid over it before the next pair is written underneath; once fonts and any
+  // card images have decoded and two frames have painted (at most 0.35 s), the copy fades out - opacity only, 0.26 s -
+  // and is removed. It used to swap the text in place and restart both cards at 20% opacity: a dark sunburst with pale
+  // empty cards every 2-3 s, longer on a busy phone. The new card is live at once, as before (taps pass through the copy).
+  const VS_XFADE_MS = 320, VS_XFADE_WAIT_MS = 350;
+  let vsGhost = null, vsGhostT = 0, vsGhostKill = 0;
+  function vsGhostClear(){ clearTimeout(vsGhostT); clearTimeout(vsGhostKill); els.board.classList.remove('vs-xhold', 'vs-xin'); if (vsGhost){ vsGhost.remove(); vsGhost = null; } }
+  function vsGhostSnapshot(){
+    vsGhostClear();
+    const b = els.board;
+    if (!document.documentElement.classList.contains('mode-daily') || !b.parentNode || !b.offsetWidth || !b.offsetHeight || document.hidden) return null;
+    try{
+      const br = b.getBoundingClientRect(), g = b.cloneNode(true);
+      g.classList.remove('flash', 'deal-first', 'deal-slide', 'deal-xfade'); g.classList.add('vs-ghost');
+      g.setAttribute('aria-hidden', 'true'); g.setAttribute('inert', '');
+      Object.assign(g.style, { position:'absolute', left:'0px', top:'0px', width:br.width + 'px', height:br.height + 'px', margin:'0', boxSizing:'border-box', zIndex:'9', pointerEvents:'none' });
+      b.parentNode.appendChild(g);   // (after the real board, so #board / getElementById still find the real one first)
+      const gr = g.getBoundingClientRect();
+      g.style.left = (br.left - gr.left) + 'px'; g.style.top = (br.top - gr.top) + 'px';
+      // A fresh copy restarts its CSS animations (the TRON light would light again, bulbs and doodles would jump):
+      // each one is set to the original's moment and held there.
+      if (b.getAnimations){
+        const oe = [b, ...b.querySelectorAll('*')], ge = [g, ...g.querySelectorAll('*')], oi = new Map(), gi = new Map(), at = new Map();
+        oe.forEach((e, i)=> oi.set(e, i)); ge.forEach((e, i)=> gi.set(e, i));
+        const key = (a, m)=> m.get(a.effect && a.effect.target) + '|' + ((a.effect && a.effect.pseudoElement) || '') + '|' + a.animationName;
+        b.getAnimations({ subtree:true }).forEach(a=>{ if (a.animationName) at.set(key(a, oi), a.currentTime); });
+        g.getAnimations({ subtree:true }).forEach(a=>{
+          const k = key(a, gi), t = at.get(k);
+          try{ if (at.has(k) && t != null){ a.currentTime = t; a.pause(); } else a.finish(); }   // (one the original had already finished - a name plate's pop-in, a flap - ends at once)
+          catch(e){ try{ a.pause(); }catch(e2){} }
+        });
+      }
+      g.querySelectorAll('[id]').forEach(e=> e.removeAttribute('id'));
+      b.classList.add('vs-xhold');   // (the new cards wait at opacity 0 under the copy: a dimmed old card is see-through)
+      vsGhost = g;
+      vsGhostKill = setTimeout(()=>{ if (vsGhost === g) vsGhostClear(); }, dt(VS_XFADE_WAIT_MS + VS_XFADE_MS + 1000));   // (a safety net: it can never stay)
+      return g;
+    }catch(e){ vsGhostClear(); return null; }
+  }
+  function vsGhostFade(g){
+    if (!g || g !== vsGhost) return;
+    let go = false;
+    const start = ()=>{
+      if (go || g !== vsGhost) return; go = true; clearTimeout(vsGhostT);
+      requestAnimationFrame(()=> requestAnimationFrame(()=>{
+        if (g !== vsGhost) return;
+        if (!g.animate){ vsGhostClear(); return; }
+        // the cross-fade: the new cards come up under the still-solid copy (first 35%), then the copy fades off them - never a dark dip
+        els.board.classList.add('vs-xin'); els.board.classList.remove('vs-xhold');
+        const o = { duration:dt(VS_XFADE_MS), easing:'linear' };
+        [els.halfA, els.halfB].forEach(h=> h.animate([{ opacity:0 }, { opacity:1, offset:0.35, easing:'ease-out' }, { opacity:1 }], o));
+        g.style.willChange = 'opacity';
+        g.animate([{ opacity:1 }, { opacity:1, offset:0.35, easing:'ease-in-out' }, { opacity:0 }], Object.assign({ fill:'forwards' }, o)).onfinish = ()=>{ if (g === vsGhost) vsGhostClear(); };
+      }));
+    };
+    const imgs = [...els.halfA.querySelectorAll('img'), ...els.halfB.querySelectorAll('img')];
+    Promise.all([document.fonts && document.fonts.ready].concat(imgs.map(i=> i.decode ? i.decode().catch(()=>{}) : null))).then(start, start);
+    vsGhostT = setTimeout(start, dt(VS_XFADE_WAIT_MS));   // (never waits longer than this)
+  }
+
   // loadNext is the public entry point every round-advance path calls. The
   // real work is in loadNextImpl; loadNext wraps it so that if anything
   // unexpected throws partway through (a null reference, anything), the game
@@ -18499,6 +18585,8 @@ const SHARE_URL = 'https://playflipstax.com';
       lastWasEvent = false;
     }
 
+    // polish3: a pair following a pair cross-fades from a frozen copy of the old one (a round's first card still drops in)
+    const vsGhostNow = runActive && !vsRoundFirst && Show.scene === 'vs' && current ? vsGhostSnapshot() : (vsGhostClear(), null);
     const deckNow = decks[contentPoolKey()];
     if (deckNow.next >= deckNow.cards.length) resetDeck();
     current = deckNow.cards[deckNow.next++];
@@ -18545,11 +18633,13 @@ const SHARE_URL = 'https://playflipstax.com';
     { const first = runActive && vsRoundFirst; vsRoundFirst = false;
       els.board.classList.remove('deal-first', 'deal-slide', 'vs-picked', 'pick-top', 'pick-bottom'); void els.board.offsetWidth;
       els.board.dataset.vsg = vsPaletteGroup(current.category);   // (A+: each topic its own bright colour pair)
-      els.board.classList.add(first ? 'deal-first' : 'deal-slide', 'vs-live');
-      clearTimeout(loadNextImpl._dealT); loadNextImpl._dealT = setTimeout(()=> els.board.classList.remove('deal-first', 'deal-slide'), first ? 1300 : 460); }
+      els.board.classList.remove('deal-xfade');
+      els.board.classList.add(first ? 'deal-first' : vsGhostNow ? 'deal-xfade' : 'deal-slide', 'vs-live');
+      clearTimeout(loadNextImpl._dealT); loadNextImpl._dealT = setTimeout(()=> els.board.classList.remove('deal-first', 'deal-slide', 'deal-xfade'), first ? 1300 : vsGhostNow ? dt(VS_XFADE_WAIT_MS + VS_XFADE_MS + 100) : 460); }
     [els.contentA, els.contentB].forEach(c=>{
       if (!c) return;
       c.classList.remove('pop-in');
+      if (vsGhostNow) return;   // (polish3: under the cross-fade the name plates are simply there - no pop from nothing)
       void c.offsetWidth; // force reflow so the animation restarts every round
       c.classList.add('pop-in');
     });
@@ -18561,6 +18651,7 @@ const SHARE_URL = 'https://playflipstax.com';
     startRoundTimer(roundMs / DEBUG_TIME_SCALE);
     maybeRequestMoreWild();
     queueLayoutBoard();
+    vsGhostFade(vsGhostNow);
   }
 
   // Stable per-item key for the shared vote counters - e.g. "Kendrick Lamar"
@@ -18716,7 +18807,7 @@ const SHARE_URL = 'https://playflipstax.com';
     crowdBoard.querySelector('.cb-note').textContent = 'Be one of the first to vote!';
     crowdBoard.classList.add('on', 'note'); els.board.classList.add('cb-on'); cbSettled = Promise.resolve();
   }
-  function crowdBoardHide(){ crowdBoard.classList.remove('note'); clearInterval(cbFlapT); document.querySelectorAll('.vs-stamp, .pts-pop, .vs-tag').forEach(e=> e.remove()); crowdBoard.classList.remove('on'); els.board.classList.remove('cb-on'); cbNums.forEach(n=> n.classList.remove('win')); }
+  function crowdBoardHide(){ crowdBoard.classList.remove('note'); clearInterval(cbFlapT); document.querySelectorAll('.vs-stamp, .pts-pop, .vs-tag').forEach(e=>{ if (!e.closest('.vs-ghost')) e.remove(); }); crowdBoard.classList.remove('on'); els.board.classList.remove('cb-on'); cbNums.forEach(n=> n.classList.remove('win')); }
   // Shows pctA / pctB; `animate` runs the flaps through random digits, left to right, a clack a tick.
   function crowdBoardShow(pctA, pctB, animate){
     clearInterval(cbFlapT);
@@ -18751,7 +18842,7 @@ const SHARE_URL = 'https://playflipstax.com';
   // white-gold in unison and pops the points; a miss stamps a red X, shakes the card, buzzes and the crowd goes "aww".
   function vsVerdictFx(side, matched, pts, pct){
     const ph = side === 'A' ? els.halfA : els.halfB;
-    marquee.classList.remove('unison', 'miss', 'blink'); void marquee.offsetWidth; if (matched) marquee.classList.add('unison');
+    marquee.classList.remove('unison', 'miss', 'blink'); void marquee.offsetWidth; if (matched && !vsCalm()) marquee.classList.add('unison');   // (polish3: calm VS mode - no frame-wide flash)
     clearTimeout(vsVerdictFx._t); vsVerdictFx._t = setTimeout(()=> marquee.classList.remove('unison', 'miss'), 900);
     const l = showFx.getBoundingClientRect(), r = ph.getBoundingClientRect(), x = r.left + r.width / 2 - l.left, y = r.top + r.height * 0.36 - l.top;
     const put = (el)=>{ el.style.left = x + 'px'; el.style.top = y + 'px'; showFx.appendChild(el); return el; };
@@ -18795,7 +18886,7 @@ const SHARE_URL = 'https://playflipstax.com';
         if (!isLiveUpdate && pctA !== pctB && document.documentElement.classList.contains('mode-daily')){
           const win = pctA > pctB ? els.halfA : els.halfB, lose = win === els.halfA ? els.halfB : els.halfA;
           win.classList.add('win-side'); lose.classList.add('lose-side');
-          if (window.Juice && Juice.burst) setTimeout(()=> Juice.burst(win, { count:16 }), 140);
+          if (window.Juice && Juice.burst && !vsCalm()) setTimeout(()=> Juice.burst(win, { count:16 }), 140);   // (polish3: calm VS mode - no burst)
         }
       }
       else { crowdBoardNote(n); }
@@ -18974,7 +19065,7 @@ const SHARE_URL = 'https://playflipstax.com';
     if (runActive) runVsMarks[runActIdx] = (runVsMarks[runActIdx] || '') + (cv.withCrowd ? 'g' : 'r');   // (the share text's squares)
     if (runActive && cv.counted){
       runVotesDecided++;
-      if (cv.withCrowd){ runVotesAgreed++; const ph = side === 'A' ? els.halfA : els.halfB; FX.glowSweep(showFx, ph); FX.burstAt(showFx, ph, { count:8, spread:70, shapes:['star'], colors:['#ffd23f', '#fff3c4', '#ffb21f'] }); }
+      if (cv.withCrowd){ runVotesAgreed++; const ph = side === 'A' ? els.halfA : els.halfB; if (!vsCalm()){ FX.glowSweep(showFx, ph); FX.burstAt(showFx, ph, { count:8, spread:70, shapes:['star'], colors:['#ffd23f', '#fff3c4', '#ffb21f'] }); } }   // (polish3: calm VS mode - no sweep or stars)
       comboOnVerdict(cv.withCrowd, points);
       if (underdog) runLowestPctPicks++;
       trackCrowdShape(runCrowd, cv.withCrowd);
