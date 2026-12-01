@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://flipstax-one.vercel.app/sitemap.xml
+Sitemap: https://www.playflipstax.com/sitemap.xml

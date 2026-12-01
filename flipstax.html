@@ -20001,6 +20001,7 @@ const SHARE_URL = 'https://playflipstax.com';
   });
   const LEGAL_LAST_UPDATED = 'October 1, 2026';
   const PRIVACY_LAST_UPDATED = 'November 30, 2026';   // (the privacy audit of 30 Nov 2026)
+  const TERMS_LAST_UPDATED = 'November 30, 2026';
   // The contact address never appears whole in the page source (scrapers
   // harvest those): it's stored reversed and assembled here at runtime.
   const CONTACT_EMAIL = ['moc.liamg', 'xatspilfyalp'].map(p=> p.split('').reverse().join('')).reverse().join('@');
@@ -20059,7 +20060,7 @@ const SHARE_URL = 'https://playflipstax.com';
     },
     tos: {
       title: 'Terms of Service',
-      subtitle: 'Last updated: ' + LEGAL_LAST_UPDATED,
+      subtitle: 'Last updated: ' + TERMS_LAST_UPDATED,
       body: `
         <p>Welcome to FlipStax ("the Game," "we," "us"). By accessing or playing FlipStax at playflipstax.com, you agree to these Terms of Service. If you do not agree, please do not use the Game.</p>
         <h4>1. The Game</h4>
