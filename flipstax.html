@@ -3563,6 +3563,11 @@
     font-size:14px; color:#fff; text-decoration:underline; cursor:pointer; font-weight:600; text-shadow:0 1px 2px rgba(50,15,80,0.85), 0 0 6px rgba(50,15,80,0.6);
   }
   .home-legal-dot{ color:rgba(255,255,255,0.4); font-size:14px; }
+  /* Privacy audit (30 Nov 2026): one short line over the legal links; it sits in the empty top of their 44 px tap row
+     (absolute, so it works whether the row wraps or not - lib/intro.css sets nowrap). */
+  .home-privacy-line{ position:absolute; left:0; right:0; bottom:calc(100% - 6px); text-align:center; white-space:nowrap; pointer-events:none; font-size:12px; line-height:16px; font-weight:600;
+    color:rgba(255,255,255,0.85); text-shadow:0 1px 2px rgba(50,15,80,0.85), 0 0 6px rgba(50,15,80,0.6); }
+  .home-privacy-mini{ color:#fff; text-decoration:underline; cursor:pointer; pointer-events:auto; padding:4px 2px; }
   /* ---- The studio set (A1/A2, Oct 2026): a 70s/80s TV studio - a dark purple and magenta back wall with faint
      neon strips, slow light rays, soft-edged spotlight beams that sweep on their own timings (6-10 s, eased), a
      round stage floor with a lit rim, and faint audience lights along the bottom. Shared by the landing lobby and
@@ -4557,6 +4562,7 @@
   <div class="daily-btn primary home-enter-btn enter-big" id="homeEnterBtn" role="button" tabindex="0" aria-label="Play the show">PLAY</div>
   <div class="lb-host host-full" id="homeHost" aria-hidden="true"></div>
   <div class="home-legal-links">
+    <div class="home-privacy-line">No accounts. No cookies. No ads. <span class="home-privacy-mini" id="homePrivacyMini" role="link" tabindex="0">Privacy</span></div>
     <span class="home-legal-link" id="homeDisclaimerLink">Disclaimer</span>
     <span class="home-legal-dot">&middot;</span>
     <span class="home-legal-link" id="homeTosLink">Terms of Service</span>
@@ -19994,6 +20000,7 @@ const SHARE_URL = 'https://playflipstax.com';
     setTimeout(enter, 950);
   });
   const LEGAL_LAST_UPDATED = 'October 1, 2026';
+  const PRIVACY_LAST_UPDATED = 'November 30, 2026';   // (the privacy audit of 30 Nov 2026)
   // The contact address never appears whole in the page source (scrapers
   // harvest those): it's stored reversed and assembled here at runtime.
   const CONTACT_EMAIL = ['moc.liamg', 'xatspilfyalp'].map(p=> p.split('').reverse().join('')).reverse().join('@');
@@ -20054,7 +20061,7 @@ const SHARE_URL = 'https://playflipstax.com';
       title: 'Terms of Service',
       subtitle: 'Last updated: ' + LEGAL_LAST_UPDATED,
       body: `
-        <p>Welcome to FlipStax ("the Game," "we," "us"). By accessing or playing FlipStax at flipstax-one.vercel.app, you agree to these Terms of Service. If you do not agree, please do not use the Game.</p>
+        <p>Welcome to FlipStax ("the Game," "we," "us"). By accessing or playing FlipStax at playflipstax.com, you agree to these Terms of Service. If you do not agree, please do not use the Game.</p>
         <h4>1. The Game</h4>
         <p>FlipStax is a free browser-based game combining opinion-based matchups, trivia challenges, and a word-solving puzzle. It is provided for entertainment purposes only.</p>
         <h4>2. Eligibility</h4>
@@ -20083,25 +20090,32 @@ const SHARE_URL = 'https://playflipstax.com';
     },
     privacy: {
       title: 'Privacy Policy',
-      subtitle: 'Last updated: ' + LEGAL_LAST_UPDATED,
+      subtitle: 'Last updated: ' + PRIVACY_LAST_UPDATED,
       body: `
-        <p>This Privacy Policy explains what information FlipStax ("we," "us") collects when you play the Game at flipstax-one.vercel.app, and how it's used.</p>
-        <h4>1. Information We Collect</h4>
-        <p><strong>Gameplay data stored on your device.</strong> FlipStax stores your game progress and preferences directly in your browser's local storage: your stats and sound setting, today's Daily Stax run (including one still in progress) and your day streak, your My Collection personality cards, your Infinity badges and progress toward your next Infinity personality, a list of the Infinity matchups you've already voted on (used for badges), and which Daily Stax secret riddles you've already seen (so they don't repeat). This data stays on your device and is not sent to us. It isn't linked to an account, so it doesn't carry over to other devices and is erased if you clear your browser data.</p>
-        <p><strong>Anonymous vote counts.</strong> When you vote in a "versus" matchup, we record that vote as an anonymous tally in our database. We do not associate votes with your identity, an account, or a persistent user ID.</p>
-        <p><strong>IP address and session code (transient, for abuse prevention only).</strong> When you vote, your IP address and a random session code (made fresh each time the page loads, never saved on your device, and not linked to you) are used to enforce rate limits that prevent automated spam. These rate-limit counters expire automatically within about two minutes. We do not permanently log or store IP addresses tied to individual votes.</p>
-        <p><strong>Anonymous usage analytics.</strong> We use privacy-friendly analytics (which do not use cookies and do not track you individually) to understand overall traffic to the Game, such as how many people visit and which pages are popular.</p>
-        <p><strong>Advertising data (if/when applicable).</strong> If FlipStax displays advertising through Google AdSense, Google may use cookies or similar technologies to serve ads based on your prior visits to this or other websites. You can learn more and opt out of personalized advertising at google.com/settings/ads. If ads are not yet active on the Game, this section does not currently apply.</p>
-        <h4>2. How We Use Information</h4>
-        <p>We use the information above only to operate core gameplay features (such as live vote percentages), prevent abuse of our voting system, understand overall traffic, and display advertising if and when enabled. We do not sell your information, and we do not build individual profiles of players.</p>
-        <h4>3. Third-Party Services</h4>
-        <p>FlipStax is hosted on Vercel and uses Upstash (a Redis database provider) to store anonymous vote tallies, and Vercel Analytics for anonymous traffic data. These providers may process data as part of delivering the Game to you, under their own privacy policies. If advertising is enabled, Google AdSense is also used as described above.</p>
-        <h4>4. Children's Privacy</h4>
-        <p>FlipStax does not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, please contact us so we can address it.</p>
-        <h4>5. Changes to This Policy</h4>
-        <p>We may update this Privacy Policy from time to time. Continued use of the Game after changes are posted constitutes acceptance of the updated policy.</p>
-        <h4>6. Contact</h4>
-        <p>Questions about this Privacy Policy can be sent to ${LEGAL_CONTACT_LINK}.</p>
+        <p>This policy explains what FlipStax at playflipstax.com collects when you play, and where it goes. The short version: no accounts, no cookies, no ads.</p>
+        <h4>1. What the game doesn't collect</h4>
+        <p>There are no accounts. The game never asks for your name or email address. It sets no cookies and has no advertising or ad-tracking code.</p>
+        <h4>2. What stays on your device</h4>
+        <p>Your progress, streaks, badges, cards and sound settings are saved in your browser's local storage, on your own device only. They aren't sent to us, they don't carry over to other devices, and they're erased if you clear your browser data.</p>
+        <h4>3. Votes</h4>
+        <p>When you vote in a matchup, your browser sends the option you picked and a random code that is made fresh every time the page loads. The server adds 1 to that option's running total. No IP address, ID or time is stored with the vote.</p>
+        <p>To limit spam, the server uses your IP address in rate-limit counters (kept in Upstash Redis). These counters delete themselves within about 3 minutes.</p>
+        <h4>4. Event counts</h4>
+        <p>We keep anonymous daily counts of a few events: a show started, a game started or finished, and a result shared. No player is attached to them, and they're kept for 40 days.</p>
+        <h4>5. Vercel Web Analytics</h4>
+        <p>We use Vercel Web Analytics to see how the site is used. It records the page address, the site that sent you (the referrer), and the score when you finish an episode.</p>
+        <h4>6. Google Fonts</h4>
+        <p>The game's fonts load from Google Fonts, so Google receives your IP address and browser details when the page loads.</p>
+        <h4>7. Optional links</h4>
+        <p>A few optional links take you to other services, each with its own privacy rules: Ko-fi (to support the game), a Google feedback form, and our email address. If you email us, we receive your email address.</p>
+        <h4>8. Hosting and service providers</h4>
+        <p>FlipStax is hosted on Vercel and uses Upstash for its database. Vercel, Upstash and Google may keep their own technical logs.</p>
+        <h4>9. Children</h4>
+        <p>FlipStax is for a general audience and is not directed at children under 13. The game doesn't ask anyone for personal information.</p>
+        <h4>10. Changes</h4>
+        <p>This policy may be updated as the game changes. The date at the top shows the latest version.</p>
+        <h4>11. Contact</h4>
+        <p>Questions about this policy can be sent to ${LEGAL_CONTACT_LINK}.</p>
       `,
     },
   };
@@ -20129,6 +20143,9 @@ const SHARE_URL = 'https://playflipstax.com';
   els.homeDisclaimerLink.addEventListener('click', (e)=>{ e.stopPropagation(); openLegal('disclaimer'); });
   els.homeTosLink.addEventListener('click', (e)=>{ e.stopPropagation(); openLegal('tos'); });
   els.homePrivacyLink.addEventListener('click', (e)=>{ e.stopPropagation(); openLegal('privacy'); });
+  const homePrivacyMini = document.getElementById('homePrivacyMini');
+  homePrivacyMini.addEventListener('click', (e)=>{ e.stopPropagation(); openLegal('privacy'); });
+  homePrivacyMini.addEventListener('keydown', (e)=>{ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); openLegal('privacy'); } });
   els.legalCloseBtn.addEventListener('click', closeLegal);
   // Lets body text (e.g. the ToS's reference to the Disclaimer) link to
   // another legal doc without leaving the modal.
